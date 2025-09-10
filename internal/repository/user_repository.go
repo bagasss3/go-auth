@@ -26,15 +26,15 @@ func NewUserRepository(db *gorm.DB, cache cache.Cache) model.UserRepository {
 	}
 }
 
-func (r *userRepository) FindByID(ctx context.Context, id ulid.ULID) (*model.User, error) {
+func (r *userRepository) FindByID(ctx context.Context, id string) (*model.User, error) {
 	var user model.User
 
-	key := fmt.Sprintf("%s:%s", model.UserKey, id.String())
+	key := fmt.Sprintf("%s:%s", model.UserKey, id)
 	if err := r.cache.Get(ctx, key, &user); err == nil {
 		return &user, nil
 	}
 
-	err := r.db.WithContext(ctx).Where("id = ?", id.String()).First(&user).Error
+	err := r.db.WithContext(ctx).Where("id = ?", id).First(&user).Error
 	if err != nil {
 		if err == gorm.ErrRecordNotFound {
 			return nil, nil
@@ -77,7 +77,7 @@ func (r *userRepository) FindByEmail(ctx context.Context, email string) (*model.
 }
 
 func (r *userRepository) Create(ctx context.Context, user *model.User) (*model.User, error) {
-	user.ID = ulid.Make()
+	user.ID = ulid.Make().String()
 	now := time.Now().Unix()
 	user.CreatedAt = now
 	user.UpdatedAt = now
@@ -91,23 +91,23 @@ func (r *userRepository) Create(ctx context.Context, user *model.User) (*model.U
 	return user, nil
 }
 
-func (r *userRepository) Update(ctx context.Context, user *model.User, id ulid.ULID) (*model.User, error) {
+func (r *userRepository) Update(ctx context.Context, user *model.User, id string) (*model.User, error) {
 	user.UpdatedAt = time.Now().Unix()
 
-	err := r.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", id.String()).Updates(user).Error
+	err := r.db.WithContext(ctx).Model(&model.User{}).Where("id = ?", id).Updates(user).Error
 	if err != nil {
 		log.Error(err)
 		return nil, err
 	}
 
-	key := fmt.Sprintf("%s:%s", model.UserKey, id.String())
+	key := fmt.Sprintf("%s:%s", model.UserKey, id)
 	err = r.cache.Delete(ctx, key)
 	if err != nil {
 		log.Error(err)
 	}
 
 	updatedUser := &model.User{}
-	err = r.db.WithContext(ctx).Where("id = ?", id.String()).First(updatedUser).Error
+	err = r.db.WithContext(ctx).Where("id = ?", id).First(updatedUser).Error
 	if err != nil {
 		log.Error(err)
 		return nil, err
@@ -137,14 +137,14 @@ func (r *userRepository) FindAll(ctx context.Context) ([]*model.User, error) {
 	return users, nil
 }
 
-func (r *userRepository) Delete(ctx context.Context, id ulid.ULID) error {
-	err := r.db.WithContext(ctx).Where("id = ?", id.String()).Delete(&model.User{}).Error
+func (r *userRepository) Delete(ctx context.Context, id string) error {
+	err := r.db.WithContext(ctx).Where("id = ?", id).Delete(&model.User{}).Error
 	if err != nil {
 		log.Error(err)
 		return err
 	}
 
-	key := fmt.Sprintf("%s:%s", model.UserKey, id.String())
+	key := fmt.Sprintf("%s:%s", model.UserKey, id)
 	err = r.cache.Delete(ctx, key)
 	if err != nil {
 		log.Error(err)
@@ -153,18 +153,18 @@ func (r *userRepository) Delete(ctx context.Context, id ulid.ULID) error {
 	return nil
 }
 
-func (r *userRepository) PluckAllBy(ctx context.Context, pagination model.Pagination, conditions []*model.GormWhere) ([]ulid.ULID, error) {
-	var result []ulid.ULID
+func (r *userRepository) PluckAllBy(ctx context.Context, pagination model.Pagination, conditions []*model.GormWhere) ([]string, error) {
+	var result []string
 	query := r.db.WithContext(ctx).Model(&model.User{})
-	
+
 	if pagination.Page != 0 && pagination.Limit != 0 {
 		query = query.Offset((pagination.Page - 1) * pagination.Limit).Limit(pagination.Limit)
 	}
-	
+
 	for _, condition := range conditions {
 		query = query.Where(condition.Where, condition.Value...)
 	}
-	
+
 	if len(pagination.OrderFields) > 0 {
 		for _, field := range pagination.OrderFields {
 			query = query.Order(fmt.Sprintf("%s %s", field, pagination.GetOrder()))
@@ -182,17 +182,17 @@ func (r *userRepository) PluckAllBy(ctx context.Context, pagination model.Pagina
 	return result, nil
 }
 
-func (r *userRepository) FindAllByIDs(ctx context.Context, ids []ulid.ULID) ([]*model.User, error) {
+func (r *userRepository) FindAllByIDs(ctx context.Context, ids []string) ([]*model.User, error) {
 	var wg sync.WaitGroup
 	resChan := make(chan struct {
-		id  ulid.ULID
+		id  string
 		obj *model.User
 	}, len(ids))
 	errChan := make(chan error, len(ids))
 
 	for _, id := range ids {
 		wg.Add(1)
-		go func(id ulid.ULID) {
+		go func(id string) {
 			defer wg.Done()
 
 			data, err := r.FindByID(ctx, id)
@@ -202,7 +202,7 @@ func (r *userRepository) FindAllByIDs(ctx context.Context, ids []ulid.ULID) ([]*
 			}
 			if data != nil {
 				resChan <- struct {
-					id  ulid.ULID
+					id  string
 					obj *model.User
 				}{id: id, obj: data}
 			}
@@ -222,7 +222,7 @@ func (r *userRepository) FindAllByIDs(ctx context.Context, ids []ulid.ULID) ([]*
 		return nil, fmt.Errorf("errors occurred: %v", errors)
 	}
 
-	dataMap := make(map[ulid.ULID]*model.User)
+	dataMap := make(map[string]*model.User)
 	for item := range resChan {
 		dataMap[item.id] = item.obj
 	}

@@ -6,7 +6,6 @@ import (
 	"github.com/bagasss3/go-auth/internal/errors"
 	"github.com/bagasss3/go-auth/internal/helper"
 	"github.com/guregu/null/v5"
-	"github.com/oklog/ulid/v2"
 	"github.com/sirupsen/logrus"
 
 	"github.com/bagasss3/go-auth/pkg/model"
@@ -27,14 +26,7 @@ func (s *userService) FindByID(ctx context.Context, id string) (*model.User, err
 		"user_id": id,
 	})
 
-	uid, err := ulid.Parse(id)
-	if err != nil {
-		err := errors.New(errors.ErrInvalidData, "invalid user ID format")
-		log.Error(err)
-		return nil, err
-	}
-
-	user, err := s.authorRepository.FindByID(ctx, uid)
+	user, err := s.authorRepository.FindByID(ctx, id)
 	if err != nil {
 		log.Error(err)
 		return nil, err
@@ -55,10 +47,10 @@ func (s *userService) Create(ctx context.Context, req *model.CreateUserRequest) 
 	})
 
 	user := &model.User{
-		Email: req.Email,
+		Email:    req.Email,
 		Password: null.StringFrom(req.Password),
-		Role: req.Role,
-		Status: model.UserStatusActive,
+		Role:     req.Role,
+		Status:   model.UserStatusActive,
 	}
 
 	result, err := s.authorRepository.Create(ctx, user)

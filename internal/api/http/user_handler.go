@@ -5,6 +5,7 @@ import (
 
 	"github.com/bagasss3/go-auth/internal/config"
 	"github.com/bagasss3/go-auth/internal/helper"
+	"github.com/bagasss3/go-auth/internal/middleware"
 	"github.com/bagasss3/go-auth/pkg/model"
 	"github.com/bagasss3/go-auth/pkg/response"
 	"github.com/labstack/echo/v4"
@@ -21,11 +22,12 @@ func NewUserHandler(userService model.UserMethodService) *userHandler {
 	}
 }
 
-func (h *userHandler) Register(g *echo.Group) {
+func (h *userHandler) Register(g *echo.Group, jwtMiddleware *middleware.JWTMiddleware) {
 	api := g.Group("/user")
 	{
-		api.POST("", h.create)
-		api.GET("/:id", h.getByID)
+		api.POST("", h.create, jwtMiddleware.AuthRequired())
+		api.GET("/:id", h.getByID, jwtMiddleware.AuthRequired())
+		api.GET("/profile", h.getProfile, jwtMiddleware.AuthRequired())
 	}
 }
 
@@ -60,5 +62,20 @@ func (h *userHandler) getByID(c echo.Context) error {
 		return handleError(c, err)
 	}
 
-	return response.ResponseInterface(c, http.StatusOK, result, "Find Author By ID")
+	return response.ResponseInterface(c, http.StatusOK, result, "Find User By ID")
+}
+
+func (h *userHandler) getProfile(c echo.Context) error {
+	claims, ok := middleware.GetUserFromContext(c)
+	if !ok {
+		return response.ResponseInterfaceError(c, http.StatusUnauthorized, "User not authenticated", config.BadRequest)
+	}
+
+	result, err := h.userService.FindByID(c.Request().Context(), claims.UserID)
+	if err != nil {
+		log.Error(err)
+		return handleError(c, err)
+	}
+
+	return response.ResponseInterface(c, http.StatusOK, result, "User Profile")
 }

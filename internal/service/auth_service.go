@@ -10,18 +10,12 @@ import (
 	"golang.org/x/crypto/bcrypt"
 )
 
-type AuthService interface {
-	Login(ctx context.Context, req *model.LoginRequest) (*model.AuthResponse, error)
-	RefreshToken(ctx context.Context, req *model.RefreshTokenRequest) (*model.AuthResponse, error)
-	Register(ctx context.Context, req *model.CreateUserRequest) (*model.User, error)
-}
-
 type authService struct {
 	userRepo   model.UserRepository
 	jwtManager *auth.JWTManager
 }
 
-func NewAuthService(userRepo model.UserRepository, jwtManager *auth.JWTManager) AuthService {
+func NewAuthService(userRepo model.UserRepository, jwtManager *auth.JWTManager) model.AuthService {
 	return &authService{
 		userRepo:   userRepo,
 		jwtManager: jwtManager,

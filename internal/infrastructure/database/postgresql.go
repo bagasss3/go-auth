@@ -156,7 +156,7 @@ func openDB(dsn string, opts DBOptions) (*gorm.DB, error) {
 	dialect := postgres.Open(dsn)
 	db, err := gorm.Open(dialect, &gorm.Config{
 		NamingStrategy: schema.NamingStrategy{
-			SingularTable: true,
+			SingularTable: false,
 		},
 	})
 	if err != nil {

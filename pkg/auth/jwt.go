@@ -6,11 +6,10 @@ import (
 
 	"github.com/bagasss3/go-auth/pkg/model"
 	"github.com/golang-jwt/jwt/v5"
-	"github.com/oklog/ulid/v2"
 )
 
 type JWTClaims struct {
-	UserID ulid.ULID      `json:"user_id"`
+	UserID string         `json:"user_id"`
 	Email  string         `json:"email"`
 	Role   model.UserRole `json:"role"`
 	jwt.RegisteredClaims
@@ -42,7 +41,7 @@ func (j *JWTManager) GenerateAccessToken(user *model.User) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(now.Add(j.accessTTL)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			Subject:   user.ID.String(),
+			Subject:   user.ID,
 		},
 	}
 
@@ -60,7 +59,7 @@ func (j *JWTManager) GenerateRefreshToken(user *model.User) (string, error) {
 			ExpiresAt: jwt.NewNumericDate(now.Add(j.refreshTTL)),
 			IssuedAt:  jwt.NewNumericDate(now),
 			NotBefore: jwt.NewNumericDate(now),
-			Subject:   user.ID.String(),
+			Subject:   user.ID,
 		},
 	}
 

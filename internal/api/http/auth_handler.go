@@ -5,7 +5,6 @@ import (
 
 	"github.com/bagasss3/go-auth/internal/config"
 	"github.com/bagasss3/go-auth/internal/helper"
-	"github.com/bagasss3/go-auth/internal/service"
 	"github.com/bagasss3/go-auth/pkg/model"
 	"github.com/bagasss3/go-auth/pkg/response"
 	"github.com/labstack/echo/v4"
@@ -13,10 +12,10 @@ import (
 )
 
 type authHandler struct {
-	authService service.AuthService
+	authService model.AuthService
 }
 
-func NewAuthHandler(authService service.AuthService) *authHandler {
+func NewAuthHandler(authService model.AuthService) *authHandler {
 	return &authHandler{
 		authService: authService,
 	}

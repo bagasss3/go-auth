@@ -4,7 +4,6 @@ import (
 	"context"
 
 	"github.com/guregu/null/v5"
-	"github.com/oklog/ulid/v2"
 )
 
 var (
@@ -26,17 +25,17 @@ const (
 )
 
 type User struct {
-	ID            ulid.ULID    `json:"id" gorm:"type:text;primary_key"`
-	Email         string       `json:"email" gorm:"type:varchar(255);uniqueIndex;not null"`
-	Password      null.String  `json:"-" gorm:"type:varchar(255)"`
-	OAuthProvider null.String  `json:"oauth_provider,omitempty" gorm:"type:varchar(50)"`
-	OAuthID       null.String  `json:"oauth_id,omitempty" gorm:"type:varchar(255)"`
-	Role          UserRole     `json:"role" gorm:"type:user_role;not null;default:author"`
-	Status        UserStatus   `json:"status" gorm:"type:user_status;not null;default:active"`
-	CreatedAt     int64        `json:"created_at" gorm:"not null"`
-	CreatedBy     null.String  `json:"created_by,omitempty" gorm:"type:text"`
-	UpdatedAt     int64        `json:"updated_at" gorm:"not null"`
-	UpdatedBy     null.String  `json:"updated_by,omitempty" gorm:"type:text"`
+	ID            string      `json:"id" gorm:"type:text;primary_key"`
+	Email         string      `json:"email" gorm:"type:varchar(255);uniqueIndex;not null"`
+	Password      null.String `json:"-" gorm:"type:varchar(255)"`
+	OAuthProvider null.String `json:"oauth_provider,omitempty" gorm:"type:varchar(50);column:oauth_provider"`
+	OAuthID       null.String `json:"oauth_id,omitempty" gorm:"type:varchar(255);column:oauth_id"`
+	Role          UserRole    `json:"role" gorm:"type:user_role;not null;default:author"`
+	Status        UserStatus  `json:"status" gorm:"type:user_status;not null;default:active"`
+	CreatedAt     int64       `json:"created_at" gorm:"not null"`
+	CreatedBy     null.String `json:"created_by,omitempty" gorm:"type:text"`
+	UpdatedAt     int64       `json:"updated_at" gorm:"not null"`
+	UpdatedBy     null.String `json:"updated_by,omitempty" gorm:"type:text"`
 }
 
 type CreateUserRequest struct {
@@ -61,14 +60,14 @@ type AuthResponse struct {
 }
 
 type UserRepository interface {
-	FindByID(ctx context.Context, id ulid.ULID) (*User, error)
+	FindByID(ctx context.Context, id string) (*User, error)
 	FindByEmail(ctx context.Context, email string) (*User, error)
 	Create(ctx context.Context, user *User) (*User, error)
-	Update(ctx context.Context, user *User, id ulid.ULID) (*User, error)
+	Update(ctx context.Context, user *User, id string) (*User, error)
 	FindAll(ctx context.Context) ([]*User, error)
-	Delete(ctx context.Context, id ulid.ULID) error
-	PluckAllBy(ctx context.Context, pagination Pagination, conditions []*GormWhere) ([]ulid.ULID, error)
-	FindAllByIDs(ctx context.Context, ids []ulid.ULID) ([]*User, error)
+	Delete(ctx context.Context, id string) error
+	PluckAllBy(ctx context.Context, pagination Pagination, conditions []*GormWhere) ([]string, error)
+	FindAllByIDs(ctx context.Context, ids []string) ([]*User, error)
 }
 
 type UserMethodService interface {

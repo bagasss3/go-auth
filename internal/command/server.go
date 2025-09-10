@@ -72,9 +72,12 @@ func runServer(cmd *cobra.Command, args []string) {
 		config.JWTRefreshTTL(),
 	)
 
+	// Initialize JWT middleware
+	jwtMiddleware := middleware.NewJWTMiddleware(jwtManager)
+
 	authService := service.NewAuthService(userRepository, jwtManager)
 
-	registerHandlers(httpServer.Engine(), userService, authService)
+	registerHandlers(httpServer.Engine(), userService, authService, jwtMiddleware)
 
 	// Setup signal handling
 	signalCh := make(chan os.Signal, 1)
@@ -104,9 +107,9 @@ func runServer(cmd *cobra.Command, args []string) {
 	log.Info("Server shutdown complete")
 }
 
-func registerHandlers(e *echo.Echo, userSvc model.UserMethodService, authSvc service.AuthService) {
+func registerHandlers(e *echo.Echo, userSvc model.UserMethodService, authSvc model.AuthService, jwtMiddleware *middleware.JWTMiddleware) {
 	v1 := e.Group("/api/v1")
 
-	handler.NewUserHandler(userSvc).Register(v1)
+	handler.NewUserHandler(userSvc).Register(v1, jwtMiddleware)
 	handler.NewAuthHandler(authSvc).Register(v1)
 }
